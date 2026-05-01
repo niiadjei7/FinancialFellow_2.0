@@ -1,6 +1,6 @@
 from django.urls import path, include
 from .views import budget_list, expenses, add_budget, add_expense, delete_budget, delete_expense
-from .views import welcome_screen, register_view, profile,budget_data_api, edit_expense
+from .views import welcome_screen, register_view, profile,budget_data_api, edit_expense, edit_budget
 from django.contrib.auth.views import LogoutView, LoginView
 
 urlpatterns = [
@@ -14,6 +14,7 @@ urlpatterns = [
     path('add_budget/', add_budget, name='add_budget'),
     path('add_expense/<int:budget_id>/', add_expense, name='add_expense'),
     path('edit_expense/<int:expense_id>/', edit_expense, name='edit_expense'),
+    path('edit_budget/<int:budget_id>/', edit_budget, name='edit_budget'),
     path('logout/', LogoutView.as_view(), name='logout'),
 
     path('delete_budget/<int:budget_id>/', delete_budget, name='delete_budget'),

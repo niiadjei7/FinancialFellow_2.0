@@ -4,7 +4,9 @@
     <li>
         <a href="{% url 'expenses' budget.id %}">{{ budget.name }}</a>
         - ${{ budget.amount }}
+        - <a href="{% url 'edit_budget' budget.id %}">Edit</a>
         - <a href="{% url 'delete_budget' budget.id %}">Delete</a>
+        
     </li>
     {% endfor %}
 </ul>

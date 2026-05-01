@@ -48,6 +48,20 @@ def budget_data_api(request):
     }
     return JsonResponse(data)
 
+def edit_budget(request, budget_id):
+    budget = get_object_or_404(Budget, id=budget_id)
+
+    if request.method == 'POST':
+        form = BudgetForm(request.POST, instance=budget)
+        if form.is_valid():
+            form.save()
+            return redirect('budget_list')
+    else:
+        form = BudgetForm(instance=budget)
+
+    return render(request, 'util/edit_budget.html', {'form': form, 'budget': budget})
+
+
 def expenses(request, budget_id):
     budget = Budget.objects.get(pk=budget_id)
     expenses = Expense.objects.filter(budget=budget)
@@ -76,7 +90,7 @@ def add_budget(request):
 
 @login_required
 def add_expense(request, budget_id):
-    budget = Budget.objects.get(id=budget_id)  # Assuming you have a Budget model
+    budget = Budget.objects.get(id=budget_id)
     if request.method == 'POST':
         form = ExpenseForm(request.POST)
         if form.is_valid():
