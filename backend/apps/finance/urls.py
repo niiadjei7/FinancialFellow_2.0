@@ -1,15 +1,22 @@
 from django.urls import path, include
 from .views import budget_list, expenses, add_budget, add_expense, delete_budget, delete_expense
-from .views import welcome_screen, register_view, profile,budget_data_api, edit_expense, edit_budget
+from .views import login_api, create_budget_api
+from .views import welcome_screen, register_view, profile,budget_data_api, edit_expense, edit_budget, register_api
 from django.contrib.auth.views import LogoutView, LoginView
 
 urlpatterns = [
     path('', welcome_screen, name='welcome_screen'),
     path('register/', register_view, name='register'),
+    path("api/register/", register_api, name="register_api"),
+
     path('login/', LoginView.as_view(), name='login'),
+    path("api/login/", login_api, name="login_api"),
+
     path('profile/', profile, name='profile'),
     path('budgets/', budget_list, name='budget_list'),
-    path('api/budget_data/', budget_data_api, name='budget_data_api'),  # New API endpoint
+    path('api/budget_data/', budget_data_api, name='budget_data_api'), 
+    path('api/budgets/',create_budget_api, name="create_budget_api"),
+
     path('expenses/<int:budget_id>/', expenses, name='expenses'),
     path('add_budget/', add_budget, name='add_budget'),
     path('add_expense/<int:budget_id>/', add_expense, name='add_expense'),

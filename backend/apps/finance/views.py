@@ -2,27 +2,113 @@ from django.shortcuts import render
 from django.shortcuts import render, redirect, get_object_or_404
 from django.template.loader import render_to_string
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
-from django.contrib.auth import login
+from django.contrib.auth import authenticate, login
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.cache import never_cache
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
 from django.http import JsonResponse
 from .models import Budget, Expense
-from .forms import BudgetForm, ExpenseForm
+from .forms import BudgetForm, ExpenseForm, RegisterForm
 import json
 
 
 def register_view(request):
-    if request.method == 'POST':
-        form = UserCreationForm(request.POST)
+    if request.method == "POST":
+        form = RegisterForm(request.POST)
+
         if form.is_valid():
             user = form.save()
             login(request, user)
             return redirect("profile")
     else:
-        form = UserCreationForm()
+        form = RegisterForm()
 
     return render(request, "registration/register.html", {"form": form})
 
+@csrf_exempt
+@require_POST
+def register_api(request):
+    try:
+        data = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse(
+            {"error": "Invalid JSON.", "errors": {}},
+            status=400,
+        )
+
+    form = RegisterForm(
+        {
+            "username": data.get("username", ""),
+            "first_name": data.get("first_name", ""),
+            "email": data.get("email", ""),
+            "password1": data.get("password1", ""),
+            "password2": data.get("password2", ""),
+        }
+    )
+
+    if not form.is_valid():
+        return JsonResponse(
+            {
+                "error": "Registration failed.",
+                "errors": form.errors,
+            },
+            status=400,
+        )
+
+    user = form.save()
+    login(request, user)
+
+    return JsonResponse(
+    {
+        "user": user_payload(user),
+        "budgets": budgets_payload(user),
+    },
+    status=201,
+)
+
+def user_payload(user):
+    return {
+        "id": user.id,
+        "username": user.username,
+        "first_name": user.first_name,
+        "email": user.email,
+    }
+
+@csrf_exempt
+@require_POST
+def login_api(request):
+    try:
+        data = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse(
+            {"error": "Invalid JSON."},
+            status=400,
+        )
+
+    username = data.get("username", "")
+    password = data.get("password", "")
+
+    user = authenticate(
+        request,
+        username=username,
+        password=password,
+    )
+
+    if user is None:
+        return JsonResponse(
+            {"error": "Invalid username or password."},
+            status=400,
+        )
+
+    login(request, user)
+
+    return JsonResponse(
+        {
+            "user": user_payload(user),
+            "budgets": budgets_payload(user)
+        }
+    )
 
 def welcome_screen(request):
     return render(request, 'util/welcome_screen.html')
@@ -32,6 +118,22 @@ def welcome_screen(request):
 def profile(request):
     return render(request, 'util/profile.html', {'user': request.user})
 
+def budget_payload(budget):
+    spent = budget.total_expenses()
+
+    return {
+        "id": budget.id,
+        "name": budget.name,
+        "amount": float(budget.amount),
+        "spent": float(spent),
+        "remaining": float(budget.amount - spent),
+    }
+
+def budgets_payload(user):
+    budgets = Budget.objects.filter(user=user)
+
+    return [budget_payload(budget) for budget in budgets]
+
 @login_required
 def budget_list(request):
     budgets = Budget.objects.filter(user=request.user).exclude(user=None)
@@ -40,13 +142,72 @@ def budget_list(request):
     print(f"All Budgets: {all_budgets}")
     return render(request, 'util/budget_list.html', {'budgets': budgets})
 
+@csrf_exempt
+@require_POST
+def create_budget_api(request):
+    if not request.user.is_authenticated:
+        return JsonResponse(
+            {"error": "You must be logged in to create a budget."},
+            status=401,
+        )
+
+    try:
+        data = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse(
+            {"error": "Invalid JSON.", "errors": {}},
+            status=400,
+        )
+
+    form = BudgetForm(
+        {
+            "name": data.get("name", ""),
+            "amount": data.get("amount", ""),
+        }
+    )
+
+    if not form.is_valid():
+        return JsonResponse(
+            {
+                "error": "Budget could not be created.",
+                "errors": form.errors,
+            },
+            status=400,
+        )
+
+    budget = form.save(commit=False)
+    budget.user = request.user
+    budget.save()
+
+    return JsonResponse(
+        {
+            "budget": budget_payload(budget)
+        },
+        status=201,
+    )
+
 def budget_data_api(request):
     budgets = Budget.objects.filter(user=request.user)
     data = {
-        'labels': [budget.name for budget in budgets],
-        'amounts': [budget.amount for budget in budgets],
+         "user": {
+            "id": request.user.id,
+            "name": request.user.first_name,
+            "username": request.user.username,
+            "email": request.user.email,
+        },
+        "budgets": [
+            {
+                "id": budget.id,
+                "name": budget.name,
+                "amount": float(budget.amount),
+                "spent": float(budget.total_expenses()),
+                "remaining": float(budget.amount - budget.total_expenses()),
+            }
+            for budget in budgets
+        ]
     }
     return JsonResponse(data)
+    
 
 def edit_budget(request, budget_id):
     budget = get_object_or_404(Budget, id=budget_id)
@@ -82,7 +243,7 @@ def add_budget(request):
         if form.is_valid():
             budget = form.save(commit=False)
             budget.user=request.user
-            form.save()
+            budget.save()
             return redirect('budget_list')
     else:
         form = BudgetForm()
