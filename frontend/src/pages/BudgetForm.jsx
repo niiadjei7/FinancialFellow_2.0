@@ -1,41 +1,30 @@
 import { useState } from "react";
-import { createBudget } from "../api";
 
-function AddBudget({ onBudgetCreated, onCancel }) {
+function BudgetForm({ title, initialBudget, onSubmit, onCancel }) {
   const [formData, setFormData] = useState({
-    name: "",
-    amount: "",
+    name: initialBudget?.name || "",
+    amount: initialBudget?.amount || "",
   });
-
   const [fieldErrors, setFieldErrors] = useState({});
   const [generalError, setGeneralError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   function handleChange(event) {
     const { name, value } = event.target;
-
-    setFormData((currentData) => ({
-      ...currentData,
-      [name]: value,
-    }));
+    setFormData((currentData) => ({ ...currentData, [name]: value }));
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
-
     setFieldErrors({});
     setGeneralError("");
     setIsSubmitting(true);
 
     try {
-      const data = await createBudget(formData);
-      onBudgetCreated(data.budget);
+      await onSubmit(formData);
     } catch (error) {
-      if (error.details) {
-        setFieldErrors(error.details);
-      } else {
-        setGeneralError(error.message || "Budget could not be created.");
-      }
+      setFieldErrors(error.details || {});
+      setGeneralError(error.message || "Budget could not be saved.");
     } finally {
       setIsSubmitting(false);
     }
@@ -48,24 +37,16 @@ function AddBudget({ onBudgetCreated, onCancel }) {
           Back
         </button>
 
-        <p className="eyebrow">New budget</p>
-        <h1>Create a budget.</h1>
+        <p className="eyebrow">Budget</p>
+        <h1>{title}</h1>
 
         {generalError && <p className="error-message">{generalError}</p>}
 
         <form className="auth-form" onSubmit={handleSubmit}>
           <label className="form-field">
             Budget name
-            <input
-              type="text"
-              name="name"
-              value={formData.name}
-              onChange={handleChange}
-              required
-            />
-            {fieldErrors.name && (
-              <span className="field-error">{fieldErrors.name.join(" ")}</span>
-            )}
+            <input name="name" value={formData.name} onChange={handleChange} required />
+            {fieldErrors.name && <span className="field-error">{fieldErrors.name.join(" ")}</span>}
           </label>
 
           <label className="form-field">
@@ -79,13 +60,11 @@ function AddBudget({ onBudgetCreated, onCancel }) {
               onChange={handleChange}
               required
             />
-            {fieldErrors.amount && (
-              <span className="field-error">{fieldErrors.amount.join(" ")}</span>
-            )}
+            {fieldErrors.amount && <span className="field-error">{fieldErrors.amount.join(" ")}</span>}
           </label>
 
           <button className="primary-button" type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Creating..." : "Create budget"}
+            {isSubmitting ? "Saving..." : "Save"}
           </button>
         </form>
       </section>
@@ -93,4 +72,4 @@ function AddBudget({ onBudgetCreated, onCancel }) {
   );
 }
 
-export default AddBudget;
+export default BudgetForm;

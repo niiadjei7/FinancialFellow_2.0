@@ -1,4 +1,4 @@
-function Dashboard({ user, budgets, onAddBudget, onOpenBudget }) {
+function Dashboard({ user, budgets, onAddBudget, onOpenBudget, onLogout }) {
   const displayName = user?.first_name || user?.username || "there";
 
   const totalBudgeted = budgets.reduce((total, budget) => {
@@ -15,6 +15,9 @@ function Dashboard({ user, budgets, onAddBudget, onOpenBudget }) {
 
         <button className="primary-button" type="button" onClick={onAddBudget}>
           Add budget
+        </button>
+        <button className="text-button" type="button" onClick={onLogout}>
+          Logout
         </button>
       </header>
 
@@ -57,6 +60,7 @@ function Dashboard({ user, budgets, onAddBudget, onOpenBudget }) {
                 <div>
                   <strong>{budget.name}</strong>
                   <span>${Number(budget.spent || 0).toFixed(2)} spent</span>
+                  <span>${Number(budget.remaining || 0).toFixed(2)} remaining</span>
                 </div>
 
                 <p>${Number(budget.amount || 0).toFixed(2)}</p>

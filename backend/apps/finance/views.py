@@ -2,11 +2,11 @@ from django.shortcuts import render
 from django.shortcuts import render, redirect, get_object_or_404
 from django.template.loader import render_to_string
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
-from django.contrib.auth import authenticate, login
+from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 from django.http import JsonResponse
 from .models import Budget, Expense
 from .forms import BudgetForm, ExpenseForm, RegisterForm
@@ -134,6 +134,22 @@ def budgets_payload(user):
 
     return [budget_payload(budget) for budget in budgets]
 
+def expense_payload(expense):
+    return {
+        "id": expense.id,
+        "name": expense.name,
+        "amount": float(expense.amount),
+        "budget_id": expense.budget_id,
+    }
+
+def budget_detail_payload(budget):
+    expenses = Expense.objects.filter(budget=budget)
+
+    return {
+        "budget": budget_payload(budget),
+        "expenses": [expense_payload(expense) for expense in expenses],
+    }
+
 @login_required
 def budget_list(request):
     budgets = Budget.objects.filter(user=request.user).exclude(user=None)
@@ -186,7 +202,151 @@ def create_budget_api(request):
         status=201,
     )
 
+@csrf_exempt
+@require_http_methods(["PUT", "DELETE"])
+def budget_api(request, budget_id):
+    if not request.user.is_authenticated:
+        return JsonResponse(
+            {"error": "You must be logged in to manage a budget."},
+            status=401,
+        )
+
+    budget = get_object_or_404(Budget, id=budget_id, user=request.user)
+
+    if request.method == "DELETE":
+        budget.delete()
+        return JsonResponse({"deleted": True, "budget_id": budget_id})
+
+    try:
+        data = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse(
+            {"error": "Invalid JSON.", "errors": {}},
+            status=400,
+        )
+
+    form = BudgetForm(
+        {
+            "name": data.get("name", ""),
+            "amount": data.get("amount", ""),
+        },
+        instance=budget,
+    )
+
+    if not form.is_valid():
+        return JsonResponse(
+            {
+                "error": "Budget could not be updated.",
+                "errors": form.errors,
+            },
+            status=400,
+        )
+
+    budget = form.save()
+    return JsonResponse({"budget": budget_payload(budget)})
+
+@csrf_exempt
+@require_http_methods(["GET", "POST"])
+def budget_expenses_api(request, budget_id):
+    if not request.user.is_authenticated:
+        return JsonResponse(
+            {"error": "You must be logged in to view expenses."},
+            status=401,
+        )
+
+    budget = get_object_or_404(Budget, id=budget_id, user=request.user)
+
+    if request.method == "GET":
+        return JsonResponse(budget_detail_payload(budget))
+
+    try:
+        data = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse(
+            {"error": "Invalid JSON.", "errors": {}},
+            status=400,
+        )
+
+    form = ExpenseForm(
+        {
+            "name": data.get("name", ""),
+            "amount": data.get("amount", ""),
+        }
+    )
+
+    if not form.is_valid():
+        return JsonResponse(
+            {
+                "error": "Expense could not be created.",
+                "errors": form.errors,
+            },
+            status=400,
+        )
+
+    expense = form.save(commit=False)
+    expense.user = request.user
+    expense.budget = budget
+    expense.save()
+
+    return JsonResponse(budget_detail_payload(budget), status=201)
+
+@csrf_exempt
+@require_http_methods(["PUT", "DELETE"])
+def expense_api(request, expense_id):
+    if not request.user.is_authenticated:
+        return JsonResponse(
+            {"error": "You must be logged in to manage expenses."},
+            status=401,
+        )
+
+    expense = get_object_or_404(Expense, id=expense_id, user=request.user)
+    budget = expense.budget
+
+    if request.method == "DELETE":
+        expense.delete()
+        return JsonResponse(budget_detail_payload(budget))
+
+    try:
+        data = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse(
+            {"error": "Invalid JSON.", "errors": {}},
+            status=400,
+        )
+
+    form = ExpenseForm(
+        {
+            "name": data.get("name", ""),
+            "amount": data.get("amount", ""),
+        },
+        instance=expense,
+    )
+
+    if not form.is_valid():
+        return JsonResponse(
+            {
+                "error": "Expense could not be updated.",
+                "errors": form.errors,
+            },
+            status=400,
+        )
+
+    form.save()
+    return JsonResponse(budget_detail_payload(budget))
+
+@csrf_exempt
+@require_POST
+def logout_api(request):
+    logout(request)
+    return JsonResponse({"logged_out": True})
+
 def budget_data_api(request):
+    if not request.user.is_authenticated:
+        return JsonResponse(
+            {"error": "You must be logged in to view budgets."},
+            status=401,
+        )
+
     budgets = Budget.objects.filter(user=request.user)
     data = {
          "user": {

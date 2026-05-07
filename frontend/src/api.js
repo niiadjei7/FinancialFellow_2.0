@@ -1,70 +1,11 @@
-const API_BASE_URL = "http://localhost:8000";
-
-export async function registerUser(formData) {
-  const response = await fetch(`${API_BASE_URL}/api/register/`, {
-    method: "POST",
+async function requestJson(path, options = {}) {
+  const response = await fetch(path, {
     credentials: "include",
     headers: {
       "Content-Type": "application/json",
+      ...(options.headers || {}),
     },
-    body: JSON.stringify(formData),
-  });
-
-   const contentType = response.headers.get("content-type");
-
-  if (!contentType || !contentType.includes("application/json")) {
-    const text = await response.text();
-    console.log("Non-JSON response from Django:", text);
-
-    throw new Error("Django did not return JSON. Check the backend route or server error.");
-  }
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    const error = new Error(data.error || "Registration failed.");
-    error.details = data.errors;
-    throw error;
-  }
-
-  return data;
-}
-
-export async function loginUser(formData) {
-  const response = await fetch(`${API_BASE_URL}/api/login/`, {
-    method: "POST",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(formData),
-  });
-
-  const contentType = response.headers.get("content-type");
-
-  if (!contentType || !contentType.includes("application/json")) {
-    const text = await response.text();
-    console.log("Non-JSON response from Django:", text);
-    throw new Error("Django did not return JSON. Check the backend login route.");
-  }
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.error || "Login failed.");
-  }
-
-  return data;
-}
-
-export async function createBudget(formData) {
-  const response = await fetch(`${API_BASE_URL}/api/budgets/`, {
-    method: "POST",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(formData),
+    ...options,
   });
 
   const contentType = response.headers.get("content-type");
@@ -78,7 +19,7 @@ export async function createBudget(formData) {
   const data = await response.json();
 
   if (!response.ok) {
-    const error = new Error(data.error || "Budget could not be created.");
+    const error = new Error(data.error || "Request failed.");
     error.details = data.errors;
     throw error;
   }
@@ -86,15 +27,70 @@ export async function createBudget(formData) {
   return data;
 }
 
-
-export async function getBudgetData() {
-  const response = await fetch(`${API_BASE_URL}/api/budget_data/`, {
-    credentials: "include",
+export function registerUser(formData) {
+  return requestJson("/api/register/", {
+    method: "POST",
+    body: JSON.stringify(formData),
   });
+}
 
-  if (!response.ok) {
-    throw new Error("Failed to fetch budget data");
-  }
+export function loginUser(formData) {
+  return requestJson("/api/login/", {
+    method: "POST",
+    body: JSON.stringify(formData),
+  });
+}
 
-  return response.json();
+export function logoutUser() {
+  return requestJson("/api/logout/", {
+    method: "POST",
+  });
+}
+
+export function getBudgetData() {
+  return requestJson("/api/budget_data/");
+}
+
+export function createBudget(formData) {
+  return requestJson("/api/budgets/", {
+    method: "POST",
+    body: JSON.stringify(formData),
+  });
+}
+
+export function updateBudget(budgetId, formData) {
+  return requestJson(`/api/budgets/${budgetId}/`, {
+    method: "PUT",
+    body: JSON.stringify(formData),
+  });
+}
+
+export function deleteBudget(budgetId) {
+  return requestJson(`/api/budgets/${budgetId}/`, {
+    method: "DELETE",
+  });
+}
+
+export function getBudgetDetail(budgetId) {
+  return requestJson(`/api/budgets/${budgetId}/expenses/`);
+}
+
+export function createExpense(budgetId, formData) {
+  return requestJson(`/api/budgets/${budgetId}/expenses/`, {
+    method: "POST",
+    body: JSON.stringify(formData),
+  });
+}
+
+export function updateExpense(expenseId, formData) {
+  return requestJson(`/api/expenses/${expenseId}/`, {
+    method: "PUT",
+    body: JSON.stringify(formData),
+  });
+}
+
+export function deleteExpense(expenseId) {
+  return requestJson(`/api/expenses/${expenseId}/`, {
+    method: "DELETE",
+  });
 }
