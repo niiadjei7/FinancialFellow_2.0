@@ -58,6 +58,13 @@ export function createBudget(formData) {
   });
 }
 
+export function copyBudget(budgetId, formData = {}) {
+  return requestJson(`/api/budgets/${budgetId}/copy/`, {
+    method: "POST",
+    body: JSON.stringify(formData),
+  });
+}
+
 export function updateBudget(budgetId, formData) {
   return requestJson(`/api/budgets/${budgetId}/`, {
     method: "PUT",
@@ -92,5 +99,34 @@ export function updateExpense(expenseId, formData) {
 export function deleteExpense(expenseId) {
   return requestJson(`/api/expenses/${expenseId}/`, {
     method: "DELETE",
+  });
+}
+
+export function getTransactions() {
+  return requestJson("/api/transactions/");
+}
+
+export function saveTransactionPeriod(formData) {
+  return requestJson("/api/transaction-period/", {
+    method: "POST",
+    body: JSON.stringify(formData),
+  });
+}
+
+export function createTransaction(formData) {
+  return requestJson("/api/transactions/", {
+    method: "POST",
+    body: JSON.stringify(formData),
+  });
+}
+
+export function getPeriodOverview() {
+  return requestJson("/api/period-overview/");
+}
+
+export function savePeriodOverview(formData) {
+  return requestJson("/api/period-overview/", {
+    method: "POST",
+    body: JSON.stringify(formData),
   });
 }

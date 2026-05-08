@@ -16,7 +16,7 @@ function Welcome({ onGetStarted, onLogin }) {
             Get started
           </button>
 
-          <button className="secondary-button" type="button" onClick={onLogin}>
+          <button className="primary-button" type="button" onClick={onLogin}>
             Sign in
           </button>
         </div>
