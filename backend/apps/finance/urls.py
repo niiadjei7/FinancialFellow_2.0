@@ -1,6 +1,6 @@
 from django.urls import path, include
 from .views import budget_list, expenses, add_budget, add_expense, delete_budget, delete_expense
-from .views import login_api, create_budget_api, budget_api, copy_budget_api, budget_expenses_api, expense_api, logout_api
+from .views import login_api, create_budget_api, budget_api, copy_budget_api, budget_expenses_api, expense_api, clear_expense_api, logout_api
 from .views import period_overview_api, transaction_period_api, transactions_api
 from .views import welcome_screen, register_view, profile,budget_data_api, edit_expense, edit_budget, register_api
 from django.contrib.auth.views import LogoutView, LoginView
@@ -22,6 +22,7 @@ urlpatterns = [
     path('api/budgets/<int:budget_id>/copy/', copy_budget_api, name="copy_budget_api"),
     path('api/budgets/<int:budget_id>/expenses/', budget_expenses_api, name="budget_expenses_api"),
     path('api/expenses/<int:expense_id>/', expense_api, name="expense_api"),
+    path('api/expenses/<int:expense_id>/clear/', clear_expense_api, name="clear_expense_api"),
     path('api/transaction-period/', transaction_period_api, name="transaction_period_api"),
     path('api/transactions/', transactions_api, name="transactions_api"),
     path('api/period-overview/', period_overview_api, name="period_overview_api"),

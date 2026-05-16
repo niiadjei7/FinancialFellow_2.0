@@ -102,6 +102,12 @@ export function deleteExpense(expenseId) {
   });
 }
 
+export function clearExpense(expenseId) {
+  return requestJson(`/api/expenses/${expenseId}/clear/`, {
+    method: "POST",
+  });
+}
+
 export function getTransactions() {
   return requestJson("/api/transactions/");
 }

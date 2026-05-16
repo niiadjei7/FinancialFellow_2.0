@@ -186,6 +186,7 @@ p {
 .dashboard-shell {
     display: grid;
     grid-template-columns: 260px minmax(0, 1fr);
+    width: 100%;
     min-height: 100vh;
     background: #f5f3ee;
 }
@@ -256,12 +257,12 @@ p {
 }
 
 .dashboard-page {
-    max-width: 1100px;
+    width: 100%;
 }
 
 .dashboard-home {
     display: grid;
-    max-width: 1200px;
+    width: 100%;
     gap: 28px;
 }
 
@@ -354,6 +355,28 @@ p {
     font-size: 0.9rem;
 }
 
+.cleared-expense .expense-copy {
+    color: #69766f;
+    text-decoration: line-through;
+}
+
+.cleared-expense .expense-copy span {
+    color: #69766f;
+}
+
+.transaction-row {
+    color: #b42318;
+}
+
+.transaction-row span {
+    color: #b42318;
+}
+
+.transaction-row.income,
+.transaction-row.income span {
+    color: #1c6758;
+}
+
 @media (max-width: 720px) {
     .dashboard-shell {
         grid-template-columns: 1fr;
@@ -425,6 +448,168 @@ p {
     align-items: center;
     gap: 12px;
     flex-wrap: wrap;
+}
+
+.activity-total {
+    display: grid;
+    gap: 4px;
+    justify-items: end;
+    text-align: right;
+}
+
+.activity-total span {
+    color: #69766f;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.activity-total strong {
+    color: #18211f;
+    font-size: 1.3rem;
+}
+
+.summary-chart-panel {
+    display: grid;
+    gap: 10px;
+}
+
+.chart-legend {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    color: #69766f;
+    font-size: 0.9rem;
+    font-weight: 800;
+}
+
+.chart-legend span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.chart-legend span::before {
+    content: "";
+    width: 22px;
+    height: 3px;
+    border-radius: 999px;
+    background: currentColor;
+}
+
+.chart-legend .savings {
+    color: #1c6758;
+}
+
+.chart-legend .spending {
+    color: #b42318;
+}
+
+.chart-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.summary-chart {
+    display: block;
+    width: 100%;
+    min-width: 640px;
+    height: auto;
+}
+
+.chart-axis {
+    stroke: #cfc7b8;
+    stroke-width: 2;
+}
+
+.chart-grid-line {
+    stroke: #eee7dc;
+    stroke-width: 1;
+}
+
+.chart-line {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 5;
+}
+
+.spending-line {
+    stroke: #b42318;
+}
+
+.savings-line {
+    stroke: #1c6758;
+}
+
+.chart-x-label,
+.chart-y-label {
+    fill: #69766f;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.pie-chart-layout {
+    display: grid;
+    grid-template-columns: minmax(220px, 320px) minmax(0, 1fr);
+    align-items: center;
+    gap: 28px;
+}
+
+.pie-chart {
+    width: 100%;
+    max-width: 320px;
+}
+
+.pie-slice {
+    stroke: white;
+    stroke-width: 2;
+}
+
+.pie-center {
+    fill: white;
+}
+
+.pie-total-label {
+    fill: #69766f;
+    font-size: 13px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.pie-total-value {
+    fill: #18211f;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.pie-legend {
+    display: grid;
+    gap: 12px;
+}
+
+.pie-legend-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.pie-dot {
+    width: 14px;
+    height: 14px;
+    flex: 0 0 auto;
+    border-radius: 999px;
+}
+
+.pie-legend-row strong,
+.pie-legend-row span {
+    display: block;
+}
+
+.pie-legend-row span {
+    color: #69766f;
+    margin-top: 3px;
 }
 
 .panel-actions {
@@ -604,6 +789,12 @@ p {
     gap: 16px;
 }
 
+.period-range {
+    color: #69766f;
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
 .period-setup-panel {
     max-width: 520px;
 }
@@ -698,6 +889,10 @@ p {
 
     .period-card-grid {
         grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    }
+
+    .pie-chart-layout {
+        grid-template-columns: 1fr;
     }
 }
 

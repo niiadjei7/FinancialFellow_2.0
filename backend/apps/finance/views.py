@@ -141,6 +141,7 @@ def profile(request):
 
 def budget_payload(budget):
     spent = budget.total_expenses()
+    planned = budget.planned_expenses()
 
     return {
         "id": budget.id,
@@ -149,7 +150,7 @@ def budget_payload(budget):
         "date_added": budget.date_added.isoformat() if budget.date_added else None,
         "is_bills_budget": budget.is_bills_budget,
         "spent": float(spent),
-        "remaining": float(budget.amount - spent),
+        "remaining": float(budget.amount - planned),
     }
 
 def budgets_payload(user):
@@ -182,6 +183,7 @@ def expense_payload(expense):
         "budget_id": expense.budget_id,
         "due_date": expense.due_date.isoformat() if expense.due_date else "",
         "due_day": expense.due_day,
+        "cleared": expense.cleared,
     }
 
 def transaction_period_payload(period):
@@ -310,7 +312,13 @@ def budget_api(request, budget_id):
             )
 
         budget.delete()
-        return JsonResponse({"deleted": True, "budget_id": budget_id})
+        return JsonResponse(
+            {
+                "deleted": True,
+                "budget_id": budget_id,
+                "budgets": budgets_payload(request.user),
+            }
+        )
 
     try:
         data = json.loads(request.body)
@@ -391,6 +399,7 @@ def copy_budget_api(request, budget_id):
             amount=expense.amount,
             due_date=expense.due_date,
             due_day=expense.due_day,
+            cleared=False,
         )
         for expense in original_expenses
     ]
@@ -491,6 +500,21 @@ def expense_api(request, expense_id):
     expense.due_day = parse_due_day(data)
     expense.save()
     return JsonResponse(budget_detail_payload(budget))
+
+@csrf_exempt
+@require_POST
+def clear_expense_api(request, expense_id):
+    if not request.user.is_authenticated:
+        return JsonResponse(
+            {"error": "You must be logged in to clear expenses."},
+            status=401,
+        )
+
+    expense = get_object_or_404(Expense, id=expense_id, user=request.user)
+    expense.cleared = not expense.cleared
+    expense.save(update_fields=["cleared"])
+
+    return JsonResponse(budget_detail_payload(expense.budget))
 
 @csrf_exempt
 @require_POST
@@ -694,7 +718,7 @@ def budget_data_api(request):
                 "date_added": budget.date_added.isoformat() if budget.date_added else None,
                 "is_bills_budget": budget.is_bills_budget,
                 "spent": float(budget.total_expenses()),
-                "remaining": float(budget.amount - budget.total_expenses()),
+                "remaining": float(budget.amount - budget.planned_expenses()),
             }
             for budget in budgets
         ]

@@ -10,6 +10,7 @@ function BudgetDetail({
   onEditBudget,
   onDeleteBudget,
   onEditExpense,
+  onClearExpense,
   onDeleteExpense,
 }) {
   const [sortKey, setSortKey] = useState("date");
@@ -94,13 +95,16 @@ function BudgetDetail({
         ) : (
           <div className="budget-list">
             {sortedExpenses.map((expense) => (
-              <article className="budget-row" key={expense.id}>
-                <div>
+              <article className={`budget-row ${expense.cleared ? "cleared-expense" : ""}`} key={expense.id}>
+                <div className="expense-copy">
                   <strong>{expense.name}</strong>
                   <span>${Number(expense.amount || 0).toFixed(2)}</span>
                 </div>
 
                 <div className="button-row">
+                  <button className="text-button" type="button" onClick={() => onClearExpense(expense)}>
+                    {expense.cleared ? "Undo" : "Cleared"}
+                  </button>
                   <button className="text-button" type="button" onClick={() => onEditExpense(expense)}>
                     Edit
                   </button>

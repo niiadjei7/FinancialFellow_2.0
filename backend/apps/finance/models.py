@@ -12,6 +12,9 @@ class Budget(models.Model):
         return self.name
     
     def total_expenses(self):
+        return self.expense_set.filter(cleared=False).aggregate(models.Sum('amount'))['amount__sum'] or 0
+
+    def planned_expenses(self):
         return self.expense_set.aggregate(models.Sum('amount'))['amount__sum'] or 0
 
 class Expense(models.Model):
@@ -21,6 +24,7 @@ class Expense(models.Model):
     budget = models.ForeignKey(Budget, on_delete=models.CASCADE)
     due_date = models.DateField(null=True, blank=True)
     due_day = models.PositiveSmallIntegerField(null=True, blank=True)
+    cleared = models.BooleanField(default=False)
 
     def __str__(self):
         return self.name

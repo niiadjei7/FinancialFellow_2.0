@@ -9,6 +9,7 @@ import ExpenseForm from "./pages/ExpenseForm";
 import ConfirmDelete from "./pages/ConfirmDelete";
 import {
   createBudget,
+  clearExpense,
   copyBudget,
   createExpense,
   deleteBudget,
@@ -171,12 +172,17 @@ function App() {
   }
 
   async function handleDeleteBudget() {
-    await deleteBudget(selectedBudget.id);
-    setBudgets((currentBudgets) => currentBudgets.filter((budget) => budget.id !== selectedBudget.id));
-    setSelectedBudget(null);
-    setExpenses([]);
-    setDashboardView("budgets");
-    setPage("dashboard");
+    try {
+      const data = await deleteBudget(selectedBudget.id);
+      setBudgets(data.budgets || []);
+      setSelectedBudget(null);
+      setExpenses([]);
+      setDashboardView("budgets");
+      setPage("dashboard");
+      setPageError("");
+    } catch (error) {
+      setPageError(error.message || "Budget could not be deleted.");
+    }
   }
 
   async function handleCreateExpense(formData) {
@@ -197,6 +203,11 @@ function App() {
     setSelectedExpense(null);
     syncBudgetDetail(data);
     setPage(selectedBudget?.is_bills_budget ? "dashboard" : "budget-detail");
+  }
+
+  async function handleClearExpense(expense) {
+    const data = await clearExpense(expense.id);
+    syncBudgetDetail(data);
   }
 
   async function handleLogout() {
@@ -254,6 +265,7 @@ function App() {
           onShowBudgets={(nextView = "budgets") => setDashboardView(nextView)}
           onShowBills={showBills}
           onShowTransactions={showTransactions}
+          onShowSummaries={() => setDashboardView("summaries")}
           onAddBudget={() => setPage("add-budget")}
           onOpenBudget={openBudget}
           bills={bills}
@@ -318,6 +330,7 @@ function App() {
             setSelectedExpense(expense);
             setPage("edit-expense");
           }}
+          onClearExpense={handleClearExpense}
           onDeleteExpense={(expense) => {
             setSelectedExpense(expense);
             setPage("delete-expense");

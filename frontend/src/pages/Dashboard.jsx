@@ -12,6 +12,7 @@ function Dashboard({
   onShowBudgets,
   onShowBills,
   onShowTransactions,
+  onShowSummaries,
   onAddBudget,
   onOpenBudget,
   onAddBill,
@@ -61,6 +62,13 @@ function Dashboard({
           >
             Transactions
           </button>
+          <button
+            className={`sidebar-nav-item ${view === "summaries" ? "active" : ""}`}
+            type="button"
+            onClick={onShowSummaries}
+          >
+            Summaries
+          </button>
         </nav>
 
         <button className="sidebar-logout" type="button" onClick={onLogout}>
@@ -95,12 +103,263 @@ function Dashboard({
             onSavePeriod={onSaveTransactionPeriod}
             onAddTransaction={onAddTransaction}
           />
+        ) : view === "summaries" ? (
+          <SummariesPanel transactions={transactions} />
         ) : (
           <BudgetList budgets={budgets} onAddBudget={onAddBudget} onOpenBudget={onOpenBudget} />
         )}
       </section>
     </main>
   );
+}
+
+function SummariesPanel({ transactions }) {
+  const monthlyData = useMemo(() => getMonthlySummaryData(transactions), [transactions]);
+  const spendingDistribution = useMemo(() => getSpendingDistributionData(transactions), [transactions]);
+
+  return (
+    <div className="dashboard-page">
+      <header className="dashboard-header">
+        <div>
+          <p className="eyebrow">Summaries</p>
+          <h1>Summaries</h1>
+        </div>
+      </header>
+
+      <section className="panel summary-chart-panel">
+        <div className="panel-header">
+          <div>
+            <p className="eyebrow">Monthly trend</p>
+            <h2>Spending vs savings</h2>
+          </div>
+
+          <div className="chart-legend">
+            <span className="savings">Savings</span>
+            <span className="spending">Spending</span>
+          </div>
+        </div>
+
+        {monthlyData.length === 0 ? (
+          <p className="empty-copy">Add transactions to start building monthly summaries.</p>
+        ) : (
+          <SpendingSavingsChart data={monthlyData} />
+        )}
+      </section>
+
+      <section className="panel summary-chart-panel">
+        <div className="panel-header">
+          <div>
+            <p className="eyebrow">Categories</p>
+            <h2>Spending distribution</h2>
+          </div>
+        </div>
+
+        {spendingDistribution.length === 0 ? (
+          <p className="empty-copy">Add spending transactions to see category distribution.</p>
+        ) : (
+          <SpendingDistributionChart data={spendingDistribution} />
+        )}
+      </section>
+    </div>
+  );
+}
+
+function SpendingSavingsChart({ data }) {
+  const width = 900;
+  const height = 320;
+  const padding = 48;
+  const maxValue = Math.max(...data.flatMap((month) => [month.spending, month.savings]), 1);
+  const chartWidth = width - padding * 2;
+  const chartHeight = height - padding * 2;
+  const spendingPoints = getChartPoints(data, "spending", maxValue, chartWidth, chartHeight, padding);
+  const savingsPoints = getChartPoints(data, "savings", maxValue, chartWidth, chartHeight, padding);
+
+  return (
+    <div className="chart-wrap">
+      <svg className="summary-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Spending versus savings by month">
+        <line className="chart-axis" x1={padding} y1={height - padding} x2={width - padding} y2={height - padding} />
+        <line className="chart-axis" x1={padding} y1={padding} x2={padding} y2={height - padding} />
+
+        {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
+          const y = height - padding - chartHeight * ratio;
+          return (
+            <g key={ratio}>
+              <line className="chart-grid-line" x1={padding} y1={y} x2={width - padding} y2={y} />
+              <text className="chart-y-label" x={padding - 10} y={y + 4} textAnchor="end">
+                ${Math.round(maxValue * ratio)}
+              </text>
+            </g>
+          );
+        })}
+
+        <polyline className="chart-line spending-line" points={spendingPoints} />
+        <polyline className="chart-line savings-line" points={savingsPoints} />
+
+        {data.map((month, index) => {
+          const x = getChartX(index, data.length, chartWidth, padding);
+          return (
+            <text className="chart-x-label" key={month.key} x={x} y={height - 14} textAnchor="middle">
+              {month.label}
+            </text>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+function SpendingDistributionChart({ data }) {
+  const total = data.reduce((sum, item) => sum + item.amount, 0);
+  let runningTotal = 0;
+
+  return (
+    <div className="pie-chart-layout">
+      <svg className="pie-chart" viewBox="0 0 240 240" role="img" aria-label="Spending distribution by category">
+        {data.map((item) => {
+          const startRatio = runningTotal / total;
+          runningTotal += item.amount;
+          const endRatio = runningTotal / total;
+
+          return (
+            <path
+              className="pie-slice"
+              d={describePieSlice(120, 120, 90, startRatio, endRatio)}
+              fill={item.color}
+              key={item.category}
+            />
+          );
+        })}
+        <circle className="pie-center" cx="120" cy="120" r="46" />
+        <text className="pie-total-label" x="120" y="114" textAnchor="middle">
+          Total
+        </text>
+        <text className="pie-total-value" x="120" y="138" textAnchor="middle">
+          ${total.toFixed(2)}
+        </text>
+      </svg>
+
+      <div className="pie-legend">
+        {data.map((item) => (
+          <div className="pie-legend-row" key={item.category}>
+            <span className="pie-dot" style={{ backgroundColor: item.color }} />
+            <div>
+              <strong>{item.label}</strong>
+              <span>
+                ${item.amount.toFixed(2)} ({Math.round((item.amount / total) * 100)}%)
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function getMonthlySummaryData(transactions) {
+  const monthlyTotals = new Map();
+
+  transactions.forEach((transaction) => {
+    if (!transaction.date) {
+      return;
+    }
+
+    const transactionDate = parseLocalDate(transaction.date);
+    const key = `${transactionDate.getFullYear()}-${String(transactionDate.getMonth() + 1).padStart(2, "0")}`;
+    const existingMonth = monthlyTotals.get(key) || {
+      key,
+      date: transactionDate,
+      income: 0,
+      spending: 0,
+    };
+    const amount = Number(transaction.amount || 0);
+
+    if (transaction.category === "income") {
+      existingMonth.income += amount;
+    } else {
+      existingMonth.spending += amount;
+    }
+
+    monthlyTotals.set(key, existingMonth);
+  });
+
+  return [...monthlyTotals.values()]
+    .sort((firstMonth, secondMonth) => firstMonth.date - secondMonth.date)
+    .map((month) => ({
+      ...month,
+      label: month.date.toLocaleDateString(undefined, { month: "short" }),
+      savings: Math.max(month.income - month.spending, 0),
+    }));
+}
+
+function getSpendingDistributionData(transactions) {
+  const categoryColors = {
+    dining: "#b42318",
+    transportation: "#9a6a00",
+    entertainment: "#1d5fa7",
+    shopping: "#7c3aed",
+  };
+  const categoryTotals = new Map();
+
+  transactions
+    .filter((transaction) => transaction.category !== "income")
+    .forEach((transaction) => {
+      const currentTotal = categoryTotals.get(transaction.category) || 0;
+      categoryTotals.set(transaction.category, currentTotal + Number(transaction.amount || 0));
+    });
+
+  return [...categoryTotals.entries()]
+    .map(([category, amount]) => ({
+      category,
+      amount,
+      label: formatCategoryLabel(category),
+      color: categoryColors[category] || "#69766f",
+    }))
+    .filter((item) => item.amount > 0)
+    .sort((firstItem, secondItem) => secondItem.amount - firstItem.amount);
+}
+
+function formatCategoryLabel(category) {
+  return category.charAt(0).toUpperCase() + category.slice(1);
+}
+
+function describePieSlice(centerX, centerY, radius, startRatio, endRatio) {
+  const start = getPiePoint(centerX, centerY, radius, endRatio);
+  const end = getPiePoint(centerX, centerY, radius, startRatio);
+  const largeArcFlag = endRatio - startRatio > 0.5 ? 1 : 0;
+
+  return [
+    `M ${centerX} ${centerY}`,
+    `L ${start.x} ${start.y}`,
+    `A ${radius} ${radius} 0 ${largeArcFlag} 0 ${end.x} ${end.y}`,
+    "Z",
+  ].join(" ");
+}
+
+function getPiePoint(centerX, centerY, radius, ratio) {
+  const angle = ratio * Math.PI * 2 - Math.PI / 2;
+
+  return {
+    x: centerX + radius * Math.cos(angle),
+    y: centerY + radius * Math.sin(angle),
+  };
+}
+
+function getChartPoints(data, key, maxValue, chartWidth, chartHeight, padding) {
+  return data
+    .map((month, index) => {
+      const x = getChartX(index, data.length, chartWidth, padding);
+      const y = padding + chartHeight - (Number(month[key] || 0) / maxValue) * chartHeight;
+      return `${x},${y}`;
+    })
+    .join(" ");
+}
+
+function getChartX(index, itemCount, chartWidth, padding) {
+  if (itemCount === 1) {
+    return padding + chartWidth / 2;
+  }
+
+  return padding + (chartWidth / (itemCount - 1)) * index;
 }
 
 function TransactionsPanel({ period, transactions, onSavePeriod, onAddTransaction }) {
@@ -116,6 +375,10 @@ function TransactionsPanel({ period, transactions, onSavePeriod, onAddTransactio
   });
   const [periodError, setPeriodError] = useState("");
   const [transactionError, setTransactionError] = useState("");
+  const totalSpentThisPeriod = useMemo(
+    () => getTotalSpentThisPeriod(period, transactions),
+    [period, transactions],
+  );
 
   function handleTransactionChange(event) {
     const { name, value } = event.target;
@@ -224,6 +487,11 @@ function TransactionsPanel({ period, transactions, onSavePeriod, onAddTransactio
             <p className="eyebrow">Activity</p>
             <h2>Transaction list</h2>
           </div>
+
+          <div className="activity-total">
+            <span>Total spent this period</span>
+            <strong>${totalSpentThisPeriod.toFixed(2)}</strong>
+          </div>
         </div>
 
         {transactions.length === 0 ? (
@@ -231,7 +499,7 @@ function TransactionsPanel({ period, transactions, onSavePeriod, onAddTransactio
         ) : (
           <div className="budget-list">
             {transactions.map((transaction) => (
-              <article className="budget-row" key={transaction.id}>
+              <article className={`budget-row transaction-row ${transaction.category}`} key={transaction.id}>
                 <div>
                   <strong>{transaction.name}</strong>
                   <span>{formatTransactionMeta(transaction)}</span>
@@ -249,6 +517,18 @@ function TransactionsPanel({ period, transactions, onSavePeriod, onAddTransactio
 function formatTransactionMeta(transaction) {
   const category = transaction.category.charAt(0).toUpperCase() + transaction.category.slice(1);
   return `${category} - ${transaction.date}`;
+}
+
+function getTotalSpentThisPeriod(period, transactions) {
+  if (!period?.pay_date) {
+    return 0;
+  }
+
+  const periodRange = getPeriodRange(period);
+
+  return transactions
+    .filter((transaction) => transaction.category !== "income" && isDateInRange(transaction.date, periodRange))
+    .reduce((total, transaction) => total + Number(transaction.amount || 0), 0);
 }
 
 function DashboardHome({ displayName, bills, period, transactions, periodOverview, onSavePeriod, onSavePeriodOverview }) {
@@ -307,6 +587,7 @@ function PeriodOverlook({ period, bills, transactions, periodOverview, onSavePer
     () => getPeriodTotals(period, bills, transactions, periodOverview),
     [period, bills, transactions, periodOverview],
   );
+  const periodRangeLabel = period?.pay_date ? formatPeriodRange(getPeriodRange(period)) : "";
   const [editableTotals, setEditableTotals] = useState(calculatedTotals);
   const [saveError, setSaveError] = useState("");
 
@@ -352,7 +633,7 @@ function PeriodOverlook({ period, bills, transactions, periodOverview, onSavePer
       <div className="panel-header">
         <div>
           <p className="eyebrow">Period</p>
-          <h2>Period overlook</h2>
+          <h2>Period overlook {periodRangeLabel && <span className="period-range">({periodRangeLabel})</span>}</h2>
         </div>
       </div>
 
@@ -518,11 +799,11 @@ function getPeriodRange(period) {
     };
   }
 
-  if (payDate.getDate() <= 15) {
+  if (payDate.getDate() < 15) {
     return {
-      start: new Date(payDate.getFullYear(), payDate.getMonth(), 16),
+      start: new Date(payDate.getFullYear(), payDate.getMonth(), 15),
       end: new Date(payDate.getFullYear(), payDate.getMonth(), lastDay),
-      startDay: 16,
+      startDay: 15,
       endDay: lastDay,
     };
   }
@@ -531,9 +812,9 @@ function getPeriodRange(period) {
 
   return {
     start: nextMonth,
-    end: new Date(nextMonth.getFullYear(), nextMonth.getMonth(), 15),
+    end: new Date(nextMonth.getFullYear(), nextMonth.getMonth(), 14),
     startDay: 1,
-    endDay: 15,
+    endDay: 14,
   };
 }
 
@@ -558,6 +839,17 @@ function isDateInRange(dateValue, periodRange) {
 function parseLocalDate(dateValue) {
   const [year, month, day] = dateValue.split("-").map(Number);
   return new Date(year, month - 1, day);
+}
+
+function formatPeriodRange(periodRange) {
+  return `${formatShortDate(periodRange.start)} - ${formatShortDate(periodRange.end)}`;
+}
+
+function formatShortDate(date) {
+  return date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+  });
 }
 
 function getNextBill(bills, paidBillIds) {
