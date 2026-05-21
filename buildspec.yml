@@ -1,0 +1,53 @@
+version: 0.2
+
+env:
+  variables:
+    VITE_ASSET_BASE: "https://financiallfelllow-v2-static.s3.us-east-2.amazonaws.com/"
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 20
+      python: 3.12
+    commands:
+      - echo "Installing frontend dependencies"
+      - cd frontend
+      - npm ci
+      - cd ..
+      - echo "Installing backend dependencies for build checks"
+      - python -m pip install --upgrade pip
+      - python -m pip install -r backend/requirements.txt
+
+  build:
+    commands:
+      - echo "Building React assets with the production S3 asset base"
+      - cd frontend
+      - npm run build
+      - cd ..
+      - echo "Copying React build into the Django package"
+      - rm -rf backend/frontend_build/dist
+      - mkdir -p backend/frontend_build/dist
+      - cp -R frontend/dist/. backend/frontend_build/dist/
+      - echo "Checking Django migrations are committed"
+      - cd backend
+      - python manage.py makemigrations --check --dry-run
+      - cd ..
+
+artifacts:
+  base-directory: backend
+  files:
+    - "**/*"
+  exclude-paths:
+    - ".env"
+    - "db.sqlite3"
+    - "configzip*.zip"
+    - ".venv/**/*"
+    - "venv/**/*"
+    - "staticfiles/**/*"
+    - "**/__pycache__/**/*"
+    - "**/*.pyc"
+
+cache:
+  paths:
+    - "frontend/node_modules/**/*"
+    - "/root/.cache/pip/**/*"

@@ -7,3 +7,10 @@
 # Frontend
 frontend/node_modules/
 frontend/dist/
+
+# Local deployment bundles
+backend/configzip*.zip
+
+# Local scratch files
+s3-bucket-page*.png
+s3-pdf-*.txt
