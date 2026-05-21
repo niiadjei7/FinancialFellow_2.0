@@ -4,7 +4,18 @@ from decouple import config
 
 DEBUG = False
 
-ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",")
+def env_list(name, default=""):
+    return [value.strip() for value in os.environ.get(name, default).split(",") if value.strip()]
+
+
+EB_DOMAIN = "financialfelllowv2-env.eba-pufjdgrx.us-east-2.elasticbeanstalk.com"
+PRIMARY_DOMAIN = "www.ffelllow.com"
+ROOT_DOMAIN = "ffelllow.com"
+
+ALLOWED_HOSTS = env_list(
+    "DJANGO_ALLOWED_HOSTS",
+    f"{PRIMARY_DOMAIN},{ROOT_DOMAIN},{EB_DOMAIN}",
+)
 
 DATABASES = {
     "default": {
@@ -19,9 +30,15 @@ DATABASES = {
 
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 
-CSRF_TRUSTED_ORIGINS = [
-    "http://financialfelllowv2-env.eba-pufjdgrx.us-east-2.elasticbeanstalk.com",
-]
+CSRF_TRUSTED_ORIGINS = env_list(
+    "DJANGO_CSRF_TRUSTED_ORIGINS",
+    f"https://{PRIMARY_DOMAIN},https://{ROOT_DOMAIN},http://{EB_DOMAIN}",
+)
+
+CORS_ALLOWED_ORIGINS = env_list(
+    "DJANGO_CORS_ALLOWED_ORIGINS",
+    f"https://{PRIMARY_DOMAIN},https://{ROOT_DOMAIN},http://{EB_DOMAIN}",
+)
 
 AWS_STORAGE_BUCKET_NAME = os.environ["AWS_STORAGE_BUCKET_NAME"]
 AWS_S3_REGION_NAME = os.environ.get("AWS_S3_REGION_NAME", "us-east-2")
@@ -37,6 +54,11 @@ STORAGES = {
     },
 }
 
-SECURE_SSL_REDIRECT = False
-SESSION_COOKIE_SECURE = False
-CSRF_COOKIE_SECURE = False
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_SSL_REDIRECT = os.environ.get("DJANGO_SECURE_SSL_REDIRECT", "False").lower() == "true"
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
+SECURE_REFERRER_POLICY = "same-origin"
+SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_SECURE_HSTS_SECONDS", "0"))
+SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+SECURE_HSTS_PRELOAD = False
