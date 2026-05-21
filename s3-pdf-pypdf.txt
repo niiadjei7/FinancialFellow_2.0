@@ -1,0 +1,80 @@
+pages 4
+---PAGE 1---
+Amazon S3
+Buckets
+General purpose buckets
+Directory buckets
+Table buckets
+Vector buckets
+Files
+File systemsNew
+Access management andsecurity
+Access Points
+Access Points for FSx
+Access Grants
+IAM Access Analyzer
+Storage management andinsights
+Storage Lens
+Batch Operations
+Account and organization settings
+AWS Marketplace for S3
+Amazon S3 Buckets ﬁnanciallfelllow-v2-static
+CloudShell Feedback Console Mobile App Privacy Terms Cookie preferences
+© 2026, Amazon Web Services, Inc. or its aﬃliates.
+More
+5/20/26, 4:37 PM financiallfelllow-v2-static - S3 bucket | S3 | us-east-2
+https://us-east-2.console.aws.amazon.com/s3/buckets/financiallfelllow-v2-static?region=us-east-2&tab=permissions 1/4
+---PAGE 2---
+financiallfelllow-v2-staticInfo
+Properties Permissions Metrics Management File systems - new Access Points
+Permissions overview
+Access ﬁnding
+Access findings are provided by IAM external access analyzers. Learn more about How IAM analyzer findings work 
+View analyzer for us-east-2
+Block public access (bucket settings)
+Public access is granted to buckets and objects through access control lists (ACLs), bucket policies, access point policies, or all. In orderto ensure that public access to all your S3 buckets and objects is blocked, turn on Block all public access. These settings apply only tothis bucket and its access points. AWS recommends that you turn on Block all public access, but before applying any of these settings,ensure that your applications will work correctly without public access. If you require some level of public access to your buckets orobjects within, you can customize the individual settings below to suit your specific storage use cases. Learn more 
+Block all public accessOﬀ
+Individual Block Public Access settings for this bucket
+Edit
+Bucket policy
+The bucket policy, written in JSON, provides access to the objects stored in the bucket. Bucket policies don't apply toobjects owned by other accounts. Learn more 
+Edit Delete
+
+
+            Sd: llo lastceastal aageStatcObjects,            "Eﬀect": "Allow",            "Principal": {                "AWS": "arn:aws:iam::780770253805:role/aws-elasticbeanstalk-ec2-role"            },            "Action": [                "s3:GetObject",                "s3:PutObject",                "s3:DeleteObject"            ],            "Resource": "arn:aws:s3:::ﬁnanciallfelllow-v2-static/static/*"        },        {            "Sid": "AllowPublicReadStaticFiles",            "Eﬀect": "Allow",            "Principal": "*",            "Action": "s3:GetObject",            "Resource": "arn:aws:s3:::ﬁnanciallfelllow-v2-static/static/*"        }    ]}
+Copy
+Object Ownership
+Control ownership of objects written to this bucket from other AWS accounts and the use of access control lists(ACLs). Object ownership determines who can specify access to objects.
+Edit
+Object OwnershipBucket owner enforcedACLs are disabled. All objects in this bucket are owned by this account. Access to this bucket and its objects is specified using onlypolicies.
+Access control list (ACL)
+Grant basic read/write permissions to other AWS accounts. Learn more 
+EditPrivacy Terms
+© 2026, Amazon Web Services, Inc. or its aﬃliates.
+5/20/26, 4:37 PM financiallfelllow-v2-static - S3 bucket | S3 | us-east-2
+https://us-east-2.console.aws.amazon.com/s3/buckets/financiallfelllow-v2-static?region=us-east-2&tab=permissions 2/4
+---PAGE 3---
+This bucket has the bucket owner enforced setting applied for Object OwnershipWhen bucket owner enforced is applied, use bucket policies to control access. Learn more 
+Bucket owner (your AWS account)
+Canonical ID: b8ddfde36c5f9f14e485210efa3dab5d04a8636a76f2e2d02e65f9a2a93a52dd List, Write Read, Write
+Everyone (public access)
+Group: http://acs.amazonaws.com/groups/global/AllUsers - -
+Authenticated users group (anyone with an AWS account)
+Group: http://acs.amazonaws.com/groups/global/AuthenticatedUsers - -
+S3 log delivery group
+Group: http://acs.amazonaws.com/groups/s3/LogDelivery - -
+Grantee Objects Bucket ACL
+Privacy Terms
+© 2026, Amazon Web Services, Inc. or its aﬃliates.
+5/20/26, 4:37 PM financiallfelllow-v2-static - S3 bucket | S3 | us-east-2
+https://us-east-2.console.aws.amazon.com/s3/buckets/financiallfelllow-v2-static?region=us-east-2&tab=permissions 3/4
+---PAGE 4---
+Cross-origin resource sharing (CORS)
+The CORS conﬁguration, written in JSON, deﬁnes a way for client web applications that are loaded in one domain tointeract with resources in a diﬀerent domain. Learn more 
+Edit
+[    {        "AllowedHeaders": [            "*"        ],        "AllowedMethods": [            "GET",            "HEAD"        ],        "AllowedOrigins": [            "http://ﬁnancialfelllowv2-env.eba-pufjdgrx.us-east-2.elasticbeanstalk.com"        ],        "ExposeHeaders": [],        "MaxAgeSeconds": 3000    }]
+Copy
+Privacy Terms
+© 2026, Amazon Web Services, Inc. or its aﬃliates.
+5/20/26, 4:37 PM financiallfelllow-v2-static - S3 bucket | S3 | us-east-2
+https://us-east-2.console.aws.amazon.com/s3/buckets/financiallfelllow-v2-static?region=us-east-2&tab=permissions 4/4
