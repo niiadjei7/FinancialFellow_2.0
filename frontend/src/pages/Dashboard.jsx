@@ -375,11 +375,6 @@ function TransactionsPanel({ period, transactions, onSavePeriod, onAddTransactio
   });
   const [periodError, setPeriodError] = useState("");
   const [transactionError, setTransactionError] = useState("");
-  const totalSpentThisPeriod = useMemo(
-    () => getTotalSpentThisPeriod(period, transactions),
-    [period, transactions],
-  );
-
   function handleTransactionChange(event) {
     const { name, value } = event.target;
     setTransactionForm((currentForm) => ({ ...currentForm, [name]: value }));
@@ -481,36 +476,53 @@ function TransactionsPanel({ period, transactions, onSavePeriod, onAddTransactio
         </article>
       </section>
 
-      <section className="panel">
-        <div className="panel-header">
-          <div>
-            <p className="eyebrow">Activity</p>
-            <h2>Transaction list</h2>
-          </div>
+      <TransactionActivityPanel period={period} transactions={transactions} />
+    </div>
+  );
+}
 
-          <div className="activity-total">
-            <span>Total spent this period</span>
-            <strong>${totalSpentThisPeriod.toFixed(2)}</strong>
-          </div>
+function TransactionActivityPanel({ period, transactions }) {
+  const periodTransactions = useMemo(
+    () => getTransactionsThisPeriod(period, transactions),
+    [period, transactions],
+  );
+  const totalSpentThisPeriod = useMemo(
+    () => getTotalSpentThisPeriod(period, transactions),
+    [period, transactions],
+  );
+
+  return (
+    <section className="panel">
+      <div className="panel-header">
+        <div>
+          <p className="eyebrow">Activity</p>
+          <h2>Transaction list</h2>
         </div>
 
-        {transactions.length === 0 ? (
-          <p className="empty-copy">No transactions have been added yet.</p>
-        ) : (
-          <div className="budget-list">
-            {transactions.map((transaction) => (
-              <article className={`budget-row transaction-row ${transaction.category}`} key={transaction.id}>
-                <div>
-                  <strong>{transaction.name}</strong>
-                  <span>{formatTransactionMeta(transaction)}</span>
-                </div>
-                <p>${Number(transaction.amount || 0).toFixed(2)}</p>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-    </div>
+        <div className="activity-total">
+          <span>Total spent this period</span>
+          <strong>${totalSpentThisPeriod.toFixed(2)}</strong>
+        </div>
+      </div>
+
+      {!period?.pay_date ? (
+        <p className="empty-copy">Set a pay period to see this period's transactions.</p>
+      ) : periodTransactions.length === 0 ? (
+        <p className="empty-copy">No transactions have been added for this period.</p>
+      ) : (
+        <div className="budget-list">
+          {periodTransactions.map((transaction) => (
+            <article className={`budget-row transaction-row ${transaction.category}`} key={transaction.id}>
+              <div>
+                <strong>{transaction.name}</strong>
+                <span>{formatTransactionMeta(transaction)}</span>
+              </div>
+              <p>${Number(transaction.amount || 0).toFixed(2)}</p>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -529,6 +541,16 @@ function getTotalSpentThisPeriod(period, transactions) {
   return transactions
     .filter((transaction) => transaction.category !== "income" && isDateInRange(transaction.date, periodRange))
     .reduce((total, transaction) => total + Number(transaction.amount || 0), 0);
+}
+
+function getTransactionsThisPeriod(period, transactions) {
+  if (!period?.pay_date) {
+    return [];
+  }
+
+  const periodRange = getPeriodRange(period);
+
+  return transactions.filter((transaction) => isDateInRange(transaction.date, periodRange));
 }
 
 function DashboardHome({ displayName, bills, period, transactions, periodOverview, onSavePeriod, onSavePeriodOverview }) {
@@ -564,6 +586,8 @@ function DashboardHome({ displayName, bills, period, transactions, periodOvervie
           <p className="empty-copy">No upcoming bills to show.</p>
         )}
       </section>
+
+      <TransactionActivityPanel period={period} transactions={transactions} />
 
       <PeriodOverlook
         period={period}
