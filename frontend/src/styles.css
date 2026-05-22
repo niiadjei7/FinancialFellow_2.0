@@ -372,6 +372,11 @@ p {
     color: #b42318;
 }
 
+.transaction-row.groceries,
+.transaction-row.groceries span {
+    color: #8a4f13;
+}
+
 .transaction-row.income,
 .transaction-row.income span {
     color: #1c6758;

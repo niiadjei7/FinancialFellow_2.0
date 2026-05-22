@@ -47,6 +47,7 @@ class TransactionPeriod(models.Model):
 
 class Transaction(models.Model):
     DINING = "dining"
+    GROCERIES = "groceries"
     TRANSPORTATION = "transportation"
     ENTERTAINMENT = "entertainment"
     SHOPPING = "shopping"
@@ -54,6 +55,7 @@ class Transaction(models.Model):
 
     CATEGORY_CHOICES = [
         (DINING, "Dining"),
+        (GROCERIES, "Groceries"),
         (TRANSPORTATION, "Transportation"),
         (ENTERTAINMENT, "Entertainment"),
         (SHOPPING, "Shopping"),

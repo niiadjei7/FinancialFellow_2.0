@@ -294,6 +294,7 @@ function getMonthlySummaryData(transactions) {
 function getSpendingDistributionData(transactions) {
   const categoryColors = {
     dining: "#b42318",
+    groceries: "#8a4f13",
     transportation: "#9a6a00",
     entertainment: "#1d5fa7",
     shopping: "#7c3aed",
@@ -462,6 +463,7 @@ function TransactionsPanel({ period, transactions, onSavePeriod, onAddTransactio
               Category
               <select name="category" value={transactionForm.category} onChange={handleTransactionChange} required>
                 <option value="dining">Dining</option>
+                <option value="groceries">Groceries</option>
                 <option value="transportation">Transportation</option>
                 <option value="entertainment">Entertainment</option>
                 <option value="shopping">Shopping</option>
@@ -500,7 +502,7 @@ function TransactionActivityPanel({ period, transactions }) {
         </div>
 
         <div className="activity-total">
-          <span>Total spent this period</span>
+          <span>Total transactions this period</span>
           <strong>${totalSpentThisPeriod.toFixed(2)}</strong>
         </div>
       </div>
@@ -527,7 +529,7 @@ function TransactionActivityPanel({ period, transactions }) {
 }
 
 function formatTransactionMeta(transaction) {
-  const category = transaction.category.charAt(0).toUpperCase() + transaction.category.slice(1);
+  const category = formatCategoryLabel(transaction.category);
   return `${category} - ${transaction.date}`;
 }
 
@@ -539,8 +541,11 @@ function getTotalSpentThisPeriod(period, transactions) {
   const periodRange = getPeriodRange(period);
 
   return transactions
-    .filter((transaction) => transaction.category !== "income" && isDateInRange(transaction.date, periodRange))
-    .reduce((total, transaction) => total + Number(transaction.amount || 0), 0);
+    .filter((transaction) => isDateInRange(transaction.date, periodRange))
+    .reduce((total, transaction) => {
+      const amount = Number(transaction.amount || 0);
+      return transaction.category === "income" ? total - amount : total + amount;
+    }, 0);
 }
 
 function getTransactionsThisPeriod(period, transactions) {
@@ -587,8 +592,6 @@ function DashboardHome({ displayName, bills, period, transactions, periodOvervie
         )}
       </section>
 
-      <TransactionActivityPanel period={period} transactions={transactions} />
-
       <PeriodOverlook
         period={period}
         bills={bills}
@@ -597,6 +600,8 @@ function DashboardHome({ displayName, bills, period, transactions, periodOvervie
         onSavePeriod={onSavePeriod}
         onSavePeriodOverview={onSavePeriodOverview}
       />
+
+      <TransactionActivityPanel period={period} transactions={transactions} />
     </div>
   );
 }
@@ -632,7 +637,8 @@ function PeriodOverlook({ period, bills, transactions, periodOverview, onSavePer
           toPeriodNumber(nextTotals.income) -
             toPeriodNumber(nextTotals.bills) -
             toPeriodNumber(nextTotals.surprises) -
-            toPeriodNumber(nextTotals.savings),
+            toPeriodNumber(nextTotals.savings) -
+            getTotalSpentThisPeriod(period, transactions),
         ),
       };
     });
@@ -800,13 +806,14 @@ function getPeriodTotals(period, bills, transactions, periodOverview) {
     .reduce((total, bill) => total + Number(bill.amount || 0), 0);
   const surprises = Number(periodOverview?.surprises || 0);
   const savings = Number(periodOverview?.savings || 0);
+  const transactionTotal = getTotalSpentThisPeriod(period, transactions);
 
   return {
     income,
     bills: billTotal,
     surprises,
     savings,
-    remainder: income - billTotal - surprises - savings,
+    remainder: income - billTotal - surprises - savings - transactionTotal,
   };
 }
 
